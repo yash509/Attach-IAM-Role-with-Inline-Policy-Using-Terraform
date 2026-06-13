@@ -1,0 +1,185 @@
+Ques:-
+
+The Nautilus DevOps team is setting up IAM-based access control for internal AWS resources. They need to create an IAM Role and an IAM Policy using Terraform and attach the policy to the role.
+
+1. Create an IAM Role named nautilus-role.
+
+2. Create an IAM Policy named nautilus-policy that allows listing EC2 instances.
+
+3. Attach the policy to the role
+
+4. Create the main.tf file (do not create a separate .tf file) to provision a Role, policy and attach it.
+
+5. Use the variables.tf file with the following:
+
+	-> KKE_ROLE_NAME: name of the role.
+	-> KKE_POLICY_NAME: name of the policy.
+
+6. Use terraform.tfvarsfile to input the role and policy names.
+
+7. Use outputs.tf file to output the following:
+
+	-> kke_iam_role_name: name of the role created.
+	-> kke_iam_policy_name: name of the policy ceated.
+
+
+
+
+Soln:-
+
+Step 1:- Navigate to your Terraform working directory
+
+cd /home/bob/terraform
+
+
+
+Step 2:- Verify the provider.tf file with the following content:
+
+terraform {
+  required_providers {
+    aws = {
+      source = "hashicorp/aws"
+      version = "5.91.0"
+    }
+  }
+}
+
+provider "aws" {
+  region                      = "us-east-1"
+  skip_credentials_validation = true
+  skip_requesting_account_id  = true
+  s3_use_path_style = true
+
+endpoints {
+    ec2            = "http://aws:4566"
+    apigateway     = "http://aws:4566"
+    cloudformation = "http://aws:4566"
+    cloudwatch     = "http://aws:4566"
+    dynamodb       = "http://aws:4566"
+    es             = "http://aws:4566"
+    firehose       = "http://aws:4566"
+    iam            = "http://aws:4566"
+    kinesis        = "http://aws:4566"
+    lambda         = "http://aws:4566"
+    route53        = "http://aws:4566"
+    redshift       = "http://aws:4566"
+    s3             = "http://aws:4566"
+    secretsmanager = "http://aws:4566"
+    ses            = "http://aws:4566"
+    sns            = "http://aws:4566"
+    sqs            = "http://aws:4566"
+    ssm            = "http://aws:4566"
+    stepfunctions  = "http://aws:4566"
+    sts            = "http://aws:4566"
+    rds            = "http://aws:4566"
+  }
+}
+
+
+
+Step 3: Create the "main.tf" file
+
+# IAM Role
+resource "aws_iam_role" "nautilus_role" {
+  name               = var.KKE_ROLE_NAME
+  assume_role_policy = <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Action": "sts:AssumeRole",
+      "Principal": {
+        "Service": "ec2.amazonaws.com"
+      },
+      "Effect": "Allow",
+      "Sid": ""
+    }
+  ]
+}
+EOF
+}
+
+# IAM Policy
+resource "aws_iam_policy" "nautilus_policy" {
+  name        = var.KKE_POLICY_NAME
+  description = "Policy to allow listing EC2 instances"
+  policy      = <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Action": [
+        "ec2:DescribeInstances"
+      ],
+      "Effect": "Allow",
+      "Resource": "*"
+    }
+  ]
+}
+EOF
+}
+
+# Attach Policy to Role
+resource "aws_iam_role_policy_attachment" "nautilus_attach" {
+  role       = aws_iam_role.nautilus_role.name
+  policy_arn = aws_iam_policy.nautilus_policy.arn
+}
+
+
+
+Step 4: Create the "variables.tf" file
+
+variable "KKE_ROLE_NAME" {
+  description = "Name of the IAM Role"
+  type        = string
+}
+
+variable "KKE_POLICY_NAME" {
+  description = "Name of the IAM Policy"
+  type        = string
+}
+
+
+
+Step 5: Create the "terraform.tfvars" file
+
+KKE_ROLE_NAME   = "nautilus-role"
+KKE_POLICY_NAME = "nautilus-policy"
+
+
+
+Step 6: Create the "output.tf" file
+
+output "kke_iam_role_name" {
+  description = "Name of the IAM Role created"
+  value       = aws_iam_role.nautilus_role.name
+}
+
+output "kke_iam_policy_name" {
+  description = "Name of the IAM Policy created"
+  value       = aws_iam_policy.nautilus_policy.name
+}
+
+
+
+Step 7: Initialize Terraform in the directory
+	
+terraform init
+
+
+
+Step 8: Check the Terraform Directory for the correct syntax
+
+terraform validate
+
+
+
+Step 9:- Plan the configuration in the directory
+
+terraform plan
+
+
+
+Step 10:- Apply the configuration to create the resources
+
+terraform apply --auto-approve
